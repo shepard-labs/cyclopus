@@ -12,8 +12,15 @@ RUN apk add --no-cache git ca-certificates
 COPY go.mod go.sum ./
 RUN go mod download
 
+# Install templ CLI matching go.mod so generated templates stay in sync with the module version
+RUN TEMPL_VERSION=$(go list -m -f '{{.Version}}' github.com/a-h/templ) && \
+    go install "github.com/a-h/templ/cmd/templ@${TEMPL_VERSION}"
+
 # Copy source code
 COPY . .
+
+# Regenerate *_templ.go files to match the templ version in go.mod
+RUN templ generate
 
 # Build the binary
 # CGO_ENABLED=0 for static linking
